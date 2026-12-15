@@ -56,7 +56,7 @@ function copyMsg(type){
  const people=join.reduce((a,c)=>a+c.s+c.t,0)+staff, bread=join.reduce((a,c)=>a+(c.bread??(c.s+c.t)),0)+staff;
  let m;
  if(type==='milk'){m=`您好，乳品數量變更通知：\n目前全校用餐人數共 ${tot} 人，請依此數量調整乳品配送，謝謝。\n`+data.map(c=>`${c.n}：${c.s+c.t} 人`).join('\n');}
- else{m=`您好，${d} 戶外教育用餐通知：\n全校用餐總人數 ${tot} 人。\n參加班級共 ${people} 人（含隨行科任/行政 ${staff} 人），換麵包共 ${bread} 個，明細如下：\n`+join.map(c=>`${c.n}：用餐 ${c.s+c.t} 人，換麵包 ${c.bread??(c.s+c.t)} 個`).join('\n')+(staff?`\n隨行人員：${staff} 人，換麵包 ${staff} 個`:'')+'\n謝謝。';}
+ else{m=`您好，${d} 戶外教育用餐通知：\n換麵包共 ${bread} 個，明細如下：\n`+join.map(c=>`${c.n}：換麵包 ${c.bread??(c.s+c.t)} 個`).join('\n')+(staff?`\n隨行人員：${staff} 人，換麵包 ${staff} 個`:'')+'\n謝謝。';}
  const ta=document.getElementById('msg');ta.value=m;ta.select();navigator.clipboard?.writeText(m);
 }
 function addClass(){data.push({n:'新班級',s:0,t:1,join:false,bread:null});save();}
