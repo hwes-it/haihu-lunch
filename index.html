@@ -2,7 +2,7 @@
 <title>海湖國小用餐人數系統</title>
 <style>body{font-family:"Microsoft JhengHei",sans-serif;background:#fff8ec;margin:0;padding:16px;color:#333}h1{color:#b3541e}table{border-collapse:collapse;width:100%;background:#fff}th,td{border:1px solid #e0c9a6;padding:6px;text-align:center}th{background:#fdebd0}input{width:64px;text-align:center;font-size:1rem;padding:4px}button{background:#e67e22;color:#fff;border:0;border-radius:8px;padding:10px 16px;font-size:1rem;cursor:pointer;margin:4px}.card{background:#fff;border-radius:12px;padding:16px;margin:12px 0;box-shadow:0 2px 8px #0001}textarea{width:100%;height:180px;font-size:1rem}.total{font-size:1.3rem;font-weight:bold;color:#b3541e}</style></head>
 <body><h1>🍞 海湖國小用餐人數系統</h1>
-<div class="card"><h2>各班用餐人數（轉出入直接改，自動儲存）</h2><div id="tbl"></div>
+<div class="card"><label>學年度 <input id="year" style="width:80px"></label> <button onclick="addClass()">＋新增班級</button> <button onclick="newYear()">新學年（人數歸零保留班級）</button><h2>各班用餐人數（轉出入直接改，自動儲存）</h2><div id="tbl"></div>
 <p class="total" id="totals"></p>
 <p style="opacity:.75">人數存在這台電腦的瀏覽器裡，換電腦或清除瀏覽資料前請先匯出備份。</p>
 <button onclick="exportBackup()">⬇️ 匯出備份</button>
@@ -22,7 +22,7 @@ let data=JSON.parse(localStorage.getItem('haihu-lunch')||'null')||DEFAULT.map(([
 if(!data.some(c=>c.n.includes('不固定')))data.push({n:'不固定用餐老師',s:0,t:5,join:false,bread:null});
 function save(){localStorage.setItem('haihu-lunch',JSON.stringify(data));render();}
 function render(){
- document.getElementById('tbl').innerHTML='<table><tr><th>班級</th><th>學生</th><th>導師/補助</th><th>用餐人數</th></tr>'+data.map((c,i)=>`<tr><td>${c.n}</td><td><input type=number value=${c.s} onchange="data[${i}].s=+this.value;save()"></td><td><input type=number value=${c.t} onchange="data[${i}].t=+this.value;save()"></td><td>${c.s+c.t}</td></tr>`).join('')+'</table>';
+ document.getElementById('tbl').innerHTML='<table><tr><th>班級</th><th>學生</th><th>導師/補助</th><th>用餐人數</th></tr>'+data.map((c,i)=>`<tr><td><input value="${c.n}" style="width:130px" onchange="data[${i}].n=this.value;save()"> <button onclick="if(confirm('刪除？')){data.splice(${i},1);save()}">刪</button></td><td><input type=number value=${c.s} onchange="data[${i}].s=+this.value;save()"></td><td><input type=number value=${c.t} onchange="data[${i}].t=+this.value;save()"></td><td>${c.s+c.t}</td></tr>`).join('')+'</table>';
  const tot=data.reduce((a,c)=>a+c.s+c.t,0);
  document.getElementById('totals').textContent=`全校用餐總人數：${tot} 人`;
  document.getElementById('outdoor').innerHTML='<table><tr><th>參加</th><th>班級</th><th>用餐人數</th><th>換麵包個數</th></tr>'+data.map((c,i)=>`<tr><td><input type=checkbox ${c.join?'checked':''} onchange="data[${i}].join=this.checked;save()"></td><td>${c.n}</td><td>${c.s+c.t}</td><td><input type=number value=${c.bread??(c.s+c.t)} onchange="data[${i}].bread=+this.value;save()"></td></tr>`).join('')+'</table>';
@@ -59,5 +59,8 @@ function copyMsg(type){
  else{m=`您好，${d} 戶外教育用餐通知：\n全校用餐總人數 ${tot} 人。\n參加班級共 ${people} 人（含隨行科任/行政 ${staff} 人），換麵包共 ${bread} 個，明細如下：\n`+join.map(c=>`${c.n}：用餐 ${c.s+c.t} 人，換麵包 ${c.bread??(c.s+c.t)} 個`).join('\n')+(staff?`\n隨行人員：${staff} 人，換麵包 ${staff} 個`:'')+'\n謝謝。';}
  const ta=document.getElementById('msg');ta.value=m;ta.select();navigator.clipboard?.writeText(m);
 }
+function addClass(){data.push({n:'新班級',s:0,t:1,join:false,bread:null});save();}
+function newYear(){if(confirm('新學年：學生人數歸零，班級保留？')){data.forEach(c=>{c.s=0;c.join=false;c.bread=null});save();}}
+const yEl=document.getElementById('year');yEl.value=localStorage.getItem('haihu-lunch-year')||115;yEl.onchange=()=>localStorage.setItem('haihu-lunch-year',yEl.value);
 render();
 </script></body></html>
