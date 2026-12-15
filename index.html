@@ -8,6 +8,12 @@
 <button onclick="exportBackup()">⬇️ 匯出備份</button>
 <label style="display:inline-block;background:#e67e22;color:#fff;border-radius:8px;padding:10px 16px;cursor:pointer;margin:4px">⬆️ 匯入備份<input type="file" accept=".json,application/json" style="display:none" onchange="importBackup(this)"></label>
 <button onclick="resetDefault()" style="background:#999">恢復預設人數</button></div>
+<div class="card"><h2>活動提醒（戶外教育／大型活動換麵包）</h2>
+<div id="banner"></div>
+<label>活動日期 <input type="date" id="evDate" style="width:auto"></label>
+<label>活動名稱 <input id="evName" style="width:160px" placeholder="例：戶外教育"></label>
+<button onclick="addEvent()">＋新增提醒</button>
+<div id="events"></div></div>
 <div class="card"><h2>戶外教育／換麵包</h2>
 <label>日期 <input type="date" id="date" style="width:auto"></label>
 <label>隨行科任／行政 <input type="number" id="staff" value="0" min="0"></label>
@@ -62,5 +68,14 @@ function copyMsg(type){
 function addClass(){data.push({n:'新班級',s:0,t:1,join:false,bread:null});save();}
 function newYear(){if(confirm('新學年：先自動匯出備份，再把學生人數歸零、班級保留，學年度加一？')){exportBackup();data.forEach(c=>{c.s=0;c.join=false;c.bread=null});const y=document.getElementById('year');if(isFinite(+y.value)&&y.value!==''){y.value=+y.value+1;localStorage.setItem('haihu-lunch-year',y.value);}save();}}
 const yEl=document.getElementById('year');yEl.value=localStorage.getItem('haihu-lunch-year')||115;yEl.onchange=()=>localStorage.setItem('haihu-lunch-year',yEl.value);
+let events=JSON.parse(localStorage.getItem('haihu-lunch-events')||'[]');
+function addEvent(){const d=document.getElementById('evDate').value,n=document.getElementById('evName').value||'換麵包';if(!d)return alert('請選日期');events.push({d,n});events.sort((a,b)=>a.d.localeCompare(b.d));localStorage.setItem('haihu-lunch-events',JSON.stringify(events));renderEvents();}
+function renderEvents(){
+ const today=new Date();today.setHours(0,0,0,0);
+ document.getElementById('events').innerHTML=events.map((e,i)=>{const days=Math.round((new Date(e.d)-today)/86400000);return `<p>${e.d} ${e.n}（${days<0?'已過':days===0?'就是今天！':'還有 '+days+' 天'}） <button onclick="events.splice(${i},1);localStorage.setItem('haihu-lunch-events',JSON.stringify(events));renderEvents()">刪</button></p>`}).join('')||'<p>尚無活動提醒</p>';
+ const soon=events.filter(e=>{const days=Math.round((new Date(e.d)-today)/86400000);return days>=0&&days<=7});
+ document.getElementById('banner').innerHTML=soon.length?`<p style="background:#ffe0b2;padding:10px;border-radius:8px;font-weight:bold">🔔 提醒：${soon.map(e=>e.d+' '+e.n).join('、')}，記得通知廠商換麵包！</p>`:'';
+}
+renderEvents();
 render();
 </script></body></html>
