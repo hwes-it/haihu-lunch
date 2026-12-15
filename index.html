@@ -33,16 +33,16 @@ function render(){
 document.getElementById('staff').oninput=render;
 document.getElementById('date').value=new Date().toLocaleDateString('en-CA');
 function exportBackup(){
- const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+ const blob=new Blob([JSON.stringify({year:document.getElementById('year').value,data},null,2)],{type:'application/json'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
  a.download='海湖用餐人數備份-'+new Date().toLocaleDateString('en-CA')+'.json';a.click();
  URL.revokeObjectURL(a.href);
 }
 function importBackup(input){
  const f=input.files[0];if(!f)return;
- f.text().then(t=>{const d=JSON.parse(t);
+ f.text().then(t=>{const parsed=JSON.parse(t);const d=Array.isArray(parsed)?parsed:parsed.data;
   if(!Array.isArray(d)||!d.every(c=>c&&typeof c.n==='string'&&isFinite(c.s)&&isFinite(c.t)))throw new Error('bad');
-  data=d;save();alert('備份匯入完成');})
+  data=d;if(!Array.isArray(parsed)&&parsed.year){document.getElementById('year').value=parsed.year;localStorage.setItem('haihu-lunch-year',parsed.year);}save();alert('備份匯入完成');})
  .catch(()=>alert('這個檔案不是用餐人數備份，無法匯入'));
  input.value='';
 }
@@ -60,7 +60,7 @@ function copyMsg(type){
  const ta=document.getElementById('msg');ta.value=m;ta.select();navigator.clipboard?.writeText(m);
 }
 function addClass(){data.push({n:'新班級',s:0,t:1,join:false,bread:null});save();}
-function newYear(){if(confirm('新學年：學生人數歸零，班級保留？')){data.forEach(c=>{c.s=0;c.join=false;c.bread=null});save();}}
+function newYear(){if(confirm('新學年：先自動匯出備份，再把學生人數歸零、班級保留，學年度加一？')){exportBackup();data.forEach(c=>{c.s=0;c.join=false;c.bread=null});const y=document.getElementById('year');if(isFinite(+y.value)&&y.value!==''){y.value=+y.value+1;localStorage.setItem('haihu-lunch-year',y.value);}save();}}
 const yEl=document.getElementById('year');yEl.value=localStorage.getItem('haihu-lunch-year')||115;yEl.onchange=()=>localStorage.setItem('haihu-lunch-year',yEl.value);
 render();
 </script></body></html>
