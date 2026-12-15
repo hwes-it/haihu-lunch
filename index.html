@@ -3,7 +3,11 @@
 <style>body{font-family:"Microsoft JhengHei",sans-serif;background:#fff8ec;margin:0;padding:16px;color:#333}h1{color:#b3541e}table{border-collapse:collapse;width:100%;background:#fff}th,td{border:1px solid #e0c9a6;padding:6px;text-align:center}th{background:#fdebd0}input{width:64px;text-align:center;font-size:1rem;padding:4px}button{background:#e67e22;color:#fff;border:0;border-radius:8px;padding:10px 16px;font-size:1rem;cursor:pointer;margin:4px}.card{background:#fff;border-radius:12px;padding:16px;margin:12px 0;box-shadow:0 2px 8px #0001}textarea{width:100%;height:180px;font-size:1rem}.total{font-size:1.3rem;font-weight:bold;color:#b3541e}</style></head>
 <body><h1>🍞 海湖國小用餐人數系統</h1>
 <div class="card"><h2>各班用餐人數（轉出入直接改，自動儲存）</h2><div id="tbl"></div>
-<p class="total" id="totals"></p></div>
+<p class="total" id="totals"></p>
+<p style="opacity:.75">人數存在這台電腦的瀏覽器裡，換電腦或清除瀏覽資料前請先匯出備份。</p>
+<button onclick="exportBackup()">⬇️ 匯出備份</button>
+<label style="display:inline-block;background:#e67e22;color:#fff;border-radius:8px;padding:10px 16px;cursor:pointer;margin:4px">⬆️ 匯入備份<input type="file" accept=".json,application/json" style="display:none" onchange="importBackup(this)"></label>
+<button onclick="resetDefault()" style="background:#999">恢復預設人數</button></div>
 <div class="card"><h2>戶外教育／換麵包</h2>
 <label>日期 <input type="date" id="date" style="width:auto"></label>
 <label>隨行科任／行政 <input type="number" id="staff" value="0" min="0"></label>
@@ -13,8 +17,9 @@
 <button onclick="copyMsg('milk')">🥛 複製乳品數量變更</button>
 <textarea id="msg"></textarea></div>
 <script>
-const DEFAULT=[["一年甲班",21,1],["一年乙班",21,1],["一年丙班",19,1],["二年甲班",25,1],["二年乙班",25,1],["三年甲班",23,1],["三年乙班",22,1],["四年甲班",20,1],["四年乙班",21,1],["四年丙班",20,1],["五年甲班",21,1],["五年乙班",23,1],["五年丙班",3,2],["六年甲班",21,1],["六年乙班",21,1],["六年丙班",17,1],["貝殼班（附幼）",11,3],["珊瑚班（附幼）",18,2],["海豚班（附幼）",18,4],["午餐秘書（補助）",0,1],["行政與科任組",0,21]];
+const DEFAULT=[["一年甲班",21,1],["一年乙班",21,1],["一年丙班",19,1],["二年甲班",25,1],["二年乙班",25,1],["三年甲班",23,1],["三年乙班",22,1],["四年甲班",20,1],["四年乙班",21,1],["四年丙班",20,1],["五年甲班",21,1],["五年乙班",23,1],["五年丙班",3,2],["六年甲班",21,1],["六年乙班",21,1],["六年丙班",17,1],["貝殼班（附幼）",11,3],["珊瑚班（附幼）",18,2],["海豚班（附幼）",18,4],["午餐秘書（補助）",0,1],["行政與科任組",0,21],["不固定用餐老師",0,5]];
 let data=JSON.parse(localStorage.getItem('haihu-lunch')||'null')||DEFAULT.map(([n,s,t])=>({n,s,t,join:false,bread:null}));
+if(!data.some(c=>c.n.includes('不固定')))data.push({n:'不固定用餐老師',s:0,t:5,join:false,bread:null});
 function save(){localStorage.setItem('haihu-lunch',JSON.stringify(data));render();}
 function render(){
  document.getElementById('tbl').innerHTML='<table><tr><th>班級</th><th>學生</th><th>導師/補助</th><th>用餐人數</th></tr>'+data.map((c,i)=>`<tr><td>${c.n}</td><td><input type=number value=${c.s} onchange="data[${i}].s=+this.value;save()"></td><td><input type=number value=${c.t} onchange="data[${i}].t=+this.value;save()"></td><td>${c.s+c.t}</td></tr>`).join('')+'</table>';
@@ -26,7 +31,25 @@ function render(){
  document.getElementById('outTotals').textContent=`參加用餐 ${people} 人（含隨行 ${staff} 人）／換麵包共 ${bread} 個`;
 }
 document.getElementById('staff').oninput=render;
-document.getElementById('date').value=new Date().toISOString().slice(0,10);
+document.getElementById('date').value=new Date().toLocaleDateString('en-CA');
+function exportBackup(){
+ const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+ a.download='海湖用餐人數備份-'+new Date().toLocaleDateString('en-CA')+'.json';a.click();
+ URL.revokeObjectURL(a.href);
+}
+function importBackup(input){
+ const f=input.files[0];if(!f)return;
+ f.text().then(t=>{const d=JSON.parse(t);
+  if(!Array.isArray(d)||!d.every(c=>c&&typeof c.n==='string'&&isFinite(c.s)&&isFinite(c.t)))throw new Error('bad');
+  data=d;save();alert('備份匯入完成');})
+ .catch(()=>alert('這個檔案不是用餐人數備份，無法匯入'));
+ input.value='';
+}
+function resetDefault(){
+ if(!confirm('確定恢復成最初建檔的人數？目前改過的數字會被覆蓋。'))return;
+ data=DEFAULT.map(([n,s,t])=>({n,s,t,join:false,bread:null}));save();
+}
 function copyMsg(type){
  const d=document.getElementById('date').value, staff=+document.getElementById('staff').value||0;
  const join=data.filter(c=>c.join), tot=data.reduce((a,c)=>a+c.s+c.t,0);
