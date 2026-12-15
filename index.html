@@ -1,0 +1,40 @@
+<!DOCTYPE html><html lang="zh-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>海湖國小用餐人數系統</title>
+<style>body{font-family:"Microsoft JhengHei",sans-serif;background:#fff8ec;margin:0;padding:16px;color:#333}h1{color:#b3541e}table{border-collapse:collapse;width:100%;background:#fff}th,td{border:1px solid #e0c9a6;padding:6px;text-align:center}th{background:#fdebd0}input{width:64px;text-align:center;font-size:1rem;padding:4px}button{background:#e67e22;color:#fff;border:0;border-radius:8px;padding:10px 16px;font-size:1rem;cursor:pointer;margin:4px}.card{background:#fff;border-radius:12px;padding:16px;margin:12px 0;box-shadow:0 2px 8px #0001}textarea{width:100%;height:180px;font-size:1rem}.total{font-size:1.3rem;font-weight:bold;color:#b3541e}</style></head>
+<body><h1>🍞 海湖國小用餐人數系統</h1>
+<div class="card"><h2>各班用餐人數（轉出入直接改，自動儲存）</h2><div id="tbl"></div>
+<p class="total" id="totals"></p></div>
+<div class="card"><h2>戶外教育／換麵包</h2>
+<label>日期 <input type="date" id="date" style="width:auto"></label>
+<label>隨行科任／行政 <input type="number" id="staff" value="0" min="0"></label>
+<p>勾選參加班級，填每班換麵包個數（預設全班換）。</p><div id="outdoor"></div>
+<p class="total" id="outTotals"></p>
+<button onclick="copyMsg('vendor')">📋 複製給國琳團膳／有機蔬菜商</button>
+<button onclick="copyMsg('milk')">🥛 複製乳品數量變更</button>
+<textarea id="msg"></textarea></div>
+<script>
+const DEFAULT=[["一年甲班",21,1],["一年乙班",21,1],["一年丙班",19,1],["二年甲班",25,1],["二年乙班",25,1],["三年甲班",23,1],["三年乙班",22,1],["四年甲班",20,1],["四年乙班",21,1],["四年丙班",20,1],["五年甲班",21,1],["五年乙班",23,1],["五年丙班",3,2],["六年甲班",21,1],["六年乙班",21,1],["六年丙班",17,1],["貝殼班（附幼）",11,3],["珊瑚班（附幼）",18,2],["海豚班（附幼）",18,4],["午餐秘書（補助）",0,1],["行政與科任組",0,21]];
+let data=JSON.parse(localStorage.getItem('haihu-lunch')||'null')||DEFAULT.map(([n,s,t])=>({n,s,t,join:false,bread:null}));
+function save(){localStorage.setItem('haihu-lunch',JSON.stringify(data));render();}
+function render(){
+ document.getElementById('tbl').innerHTML='<table><tr><th>班級</th><th>學生</th><th>導師/補助</th><th>用餐人數</th></tr>'+data.map((c,i)=>`<tr><td>${c.n}</td><td><input type=number value=${c.s} onchange="data[${i}].s=+this.value;save()"></td><td><input type=number value=${c.t} onchange="data[${i}].t=+this.value;save()"></td><td>${c.s+c.t}</td></tr>`).join('')+'</table>';
+ const tot=data.reduce((a,c)=>a+c.s+c.t,0);
+ document.getElementById('totals').textContent=`全校用餐總人數：${tot} 人`;
+ document.getElementById('outdoor').innerHTML='<table><tr><th>參加</th><th>班級</th><th>用餐人數</th><th>換麵包個數</th></tr>'+data.map((c,i)=>`<tr><td><input type=checkbox ${c.join?'checked':''} onchange="data[${i}].join=this.checked;save()"></td><td>${c.n}</td><td>${c.s+c.t}</td><td><input type=number value=${c.bread??(c.s+c.t)} onchange="data[${i}].bread=+this.value;save()"></td></tr>`).join('')+'</table>';
+ const join=data.filter(c=>c.join), staff=+document.getElementById('staff').value||0;
+ const people=join.reduce((a,c)=>a+c.s+c.t,0)+staff, bread=join.reduce((a,c)=>a+(c.bread??(c.s+c.t)),0)+staff;
+ document.getElementById('outTotals').textContent=`參加用餐 ${people} 人（含隨行 ${staff} 人）／換麵包共 ${bread} 個`;
+}
+document.getElementById('staff').oninput=render;
+document.getElementById('date').value=new Date().toISOString().slice(0,10);
+function copyMsg(type){
+ const d=document.getElementById('date').value, staff=+document.getElementById('staff').value||0;
+ const join=data.filter(c=>c.join), tot=data.reduce((a,c)=>a+c.s+c.t,0);
+ const people=join.reduce((a,c)=>a+c.s+c.t,0)+staff, bread=join.reduce((a,c)=>a+(c.bread??(c.s+c.t)),0)+staff;
+ let m;
+ if(type==='milk'){m=`您好，乳品數量變更通知：\n目前全校用餐人數共 ${tot} 人，請依此數量調整乳品配送，謝謝。\n`+data.map(c=>`${c.n}：${c.s+c.t} 人`).join('\n');}
+ else{m=`您好，${d} 戶外教育用餐通知：\n全校用餐總人數 ${tot} 人。\n參加班級共 ${people} 人（含隨行科任/行政 ${staff} 人），換麵包共 ${bread} 個，明細如下：\n`+join.map(c=>`${c.n}：用餐 ${c.s+c.t} 人，換麵包 ${c.bread??(c.s+c.t)} 個`).join('\n')+(staff?`\n隨行人員：${staff} 人，換麵包 ${staff} 個`:'')+'\n謝謝。';}
+ const ta=document.getElementById('msg');ta.value=m;ta.select();navigator.clipboard?.writeText(m);
+}
+render();
+</script></body></html>
